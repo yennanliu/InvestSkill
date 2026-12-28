@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **The sandbox and the blog, on the site.** Both landing pages (English and 繁體中文) get a "Go further" section with two cards: the **InvestSkill-test sandbox** — where the frameworks are actually run, with links to its live showcases, curated showcase and repository — and the author's **blog posts on US stocks (美股)** as further reading. The footer, the README pair and the Demos page link to both; the Demos page now also points at the live showcases for output from the current frameworks. `test-site.js` checks the two cards on both pages.
 
+### Fixed
+- **`report-generator`: the command-line PDF export works again** (#57). The skill told users to install `wkhtmltopdf`, which Homebrew has removed, current Debian and Ubuntu releases do not package, and its authors have archived. Method 2 now prints with the Chrome or Chromium already installed, on A4 paper set by the template.
+- **`report-generator`: charts no longer go missing or print at the wrong height.** A new step puts a pinned, checksum-verified copy of Chart.js inside the finished report, because a report that could not reach the CDN printed without its charts and without an error. The template also turns Chart.js animation off, because a PDF export could capture the bars before they reached their real values.
+
 ## [1.15.0] - 2026-11-15
 
 ### Added

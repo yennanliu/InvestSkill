@@ -58,7 +58,7 @@ Generate standalone HTML file with the following structure:
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Investment Analysis Report - [TICKER] - [DATE]</title>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
@@ -343,6 +343,7 @@ Generate standalone HTML file with the following structure:
         }
 
         /* ── PRINT ── */
+        @page { size: A4; margin: 15mm 10mm; }
         @media print {
             body { background: #fff; }
             .report-hero { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -551,6 +552,9 @@ Generate standalone HTML file with the following structure:
     </div><!-- /.report-body -->
 
     <script>
+        // Keep animation off: a PDF export can capture bars and lines mid-animation
+        Chart.defaults.animation = false;
+
         // Revenue & Earnings combo chart
         const revenueCtx = document.getElementById('revenueChart').getContext('2d');
         new Chart(revenueCtx, {
@@ -624,6 +628,27 @@ Generate standalone HTML file with the following structure:
 </html>
 ```
 
+### Embed Chart.js in the Finished Report
+
+The template loads Chart.js from a CDN. If that CDN is unreachable, the report opens and prints **without its charts and without an error**. After saving the report, run this once from its folder to put the library inside the file (set `REPORT` to the real filename; macOS, Linux):
+
+```bash
+REPORT="report.html"
+LIB="$(mktemp)"
+curl -fsSL --max-time 60 -o "$LIB" https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js &&
+{ sha256sum "$LIB" 2>/dev/null || shasum -a 256 "$LIB"; } | grep -q '^321e3a3fa98da4aaa957d10be57cbb514de0989eed8f9d726b5d05902cd01904' &&
+perl -0777 -pe '
+  BEGIN { open(F, "<", shift) || die; $js = <F> }
+  s{<script src="https://cdn\.jsdelivr\.net/npm/chart\.js\@4[^"]*"></script>}{<script>$js</script>} || die "No Chart.js CDN tag found\n"
+' "$LIB" "$REPORT" > "$LIB.html" &&
+mv "$LIB.html" "$REPORT" &&
+echo "OK: Chart.js is embedded in $REPORT" ||
+{ echo "FAILED: $REPORT is unchanged" >&2; false; }
+```
+
+- Never type or paste the library (about 200 KB) into the report yourself; only this command may insert it.
+- Without a shell, or if the command fails, keep the CDN tag and tell the user that the charts need internet access each time the report is opened or printed.
+
 ## Chart Data Format
 
 When receiving analysis data, structure chart data as follows:
@@ -674,20 +699,25 @@ To export the generated HTML report to PDF:
 4. Adjust settings: margins, orientation, scale
 5. Save the PDF file
 
-### Method 2: wkhtmltopdf (Command Line)
-```bash
-# Install wkhtmltopdf
-# macOS: brew install wkhtmltopdf
-# Linux: apt-get install wkhtmltopdf
+### Method 2: Headless Chrome (Command Line)
+Uses the Chrome or Chromium that is already installed (macOS, Linux). [Embed Chart.js](#embed-chartjs-in-the-finished-report) first, then run this from the report's folder:
 
-# Convert HTML to PDF
-wkhtmltopdf \
-  --page-size A4 \
-  --margin-top 15mm \
-  --margin-bottom 15mm \
-  --enable-local-file-access \
-  report.html report.pdf
+```bash
+REPORT="report.html"
+CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+[ -x "$CHROME" ] || CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+if grep -q 'src="https://cdn.jsdelivr.net/npm/chart.js' "$REPORT"; then
+  echo "STOP: embed Chart.js in $REPORT first" >&2; false
+else
+  (
+    PROFILE="$(mktemp -d)"
+    trap 'rm -rf "$PROFILE"' EXIT
+    "$CHROME" --headless --user-data-dir="$PROFILE" --no-pdf-header-footer --print-to-pdf="${REPORT%.html}.pdf" "$PWD/$REPORT"
+  )
+fi
 ```
+
+The template's `@page` rule sets A4 paper and the margins. If Google Fonts is unreachable, Chrome can wait more than a minute and then prints with system fonts. Do not add `--timeout` or `--virtual-time-budget`: they can print blank pages or wrong charts. Open the PDF and check the charts before sharing it.
 
 ### Method 3: Playwright/Puppeteer (Node.js)
 ```javascript
@@ -767,7 +797,7 @@ Generate a complete, standalone HTML file containing:
    - Footer with disclaimer and generation info
 
 3. **Technical Details**
-   - Inline CSS (no external dependencies except CDN for Chart.js)
+   - Inline CSS and embedded Chart.js (only the web fonts load from a CDN, with system fonts as fallback)
    - Responsive design (mobile and desktop)
    - Print-optimized styling for PDF export
    - Cross-browser compatible (Chrome, Firefox, Safari, Edge)
@@ -779,7 +809,7 @@ Generate a complete, standalone HTML file containing:
 
 ## Usage Notes
 
-- The HTML file is fully self-contained except for Chart.js CDN (can be inlined if needed)
+- Once Chart.js is embedded, the HTML file needs no network except for optional web fonts
 - Charts are interactive in HTML (hover for data points, zoom, pan)
 - PDF export flattens charts to static images
 - For large portfolios (>20 stocks), consider pagination or summary views
