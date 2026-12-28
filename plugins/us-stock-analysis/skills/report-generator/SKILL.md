@@ -643,7 +643,7 @@ perl -0777 -pe '
 ' "$LIB" "$REPORT" > "$LIB.html" &&
 mv "$LIB.html" "$REPORT" &&
 echo "OK: Chart.js is embedded in $REPORT" ||
-echo "FAILED: $REPORT is unchanged" >&2
+{ echo "FAILED: $REPORT is unchanged" >&2; false; }
 ```
 
 - Never type or paste the library (about 200 KB) into the report yourself; only this command may insert it.
@@ -707,9 +707,13 @@ REPORT="report.html"
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 [ -x "$CHROME" ] || CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
 if grep -q 'src="https://cdn.jsdelivr.net/npm/chart.js' "$REPORT"; then
-  echo "STOP: embed Chart.js in $REPORT first" >&2
+  echo "STOP: embed Chart.js in $REPORT first" >&2; false
 else
-  "$CHROME" --headless --user-data-dir="$(mktemp -d)" --no-pdf-header-footer --print-to-pdf="${REPORT%.html}.pdf" "file://$PWD/$REPORT"
+  (
+    PROFILE="$(mktemp -d)"
+    trap 'rm -rf "$PROFILE"' EXIT
+    "$CHROME" --headless --user-data-dir="$PROFILE" --no-pdf-header-footer --print-to-pdf="${REPORT%.html}.pdf" "$PWD/$REPORT"
+  )
 fi
 ```
 
