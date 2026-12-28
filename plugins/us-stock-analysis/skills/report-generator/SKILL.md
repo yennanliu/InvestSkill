@@ -235,6 +235,7 @@ Generate standalone HTML file with the following structure:
             background: #fff; border: 1px solid var(--border);
             border-radius: 10px; padding: 24px; margin: 20px 0;
             box-shadow: var(--shadow-sm);
+            page-break-inside: avoid;
         }
         .chart-label {
             font-size: 11px; font-weight: 600; letter-spacing: .6px;
@@ -348,7 +349,9 @@ Generate standalone HTML file with the following structure:
             body { background: #fff; }
             .report-hero { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .section { box-shadow: none; }
-            .chart-canvas { height: 260px; }
+            /* Chart.js fixes the canvas at its on-screen pixel size; scale it to the page */
+            .chart-canvas { height: auto; }
+            .chart-canvas canvas { max-width: 100%; height: auto !important; }
         }
 
         /* ── RESPONSIVE ── */
@@ -592,7 +595,7 @@ Generate standalone HTML file with the following structure:
                 plugins: {
                     legend: {
                         position: 'top',
-                        labels: { font: { family: 'Inter', size: 11 }, usePointStyle: true, boxWidth: 8 }
+                        labels: { font: { family: 'Inter, sans-serif', size: 11 }, usePointStyle: true, boxWidth: 8 }
                     },
                     tooltip: {
                         backgroundColor: '#0F172A',
@@ -607,17 +610,17 @@ Generate standalone HTML file with the following structure:
                 scales: {
                     x: {
                         grid: { display: false },
-                        ticks: { font: { family: 'Inter', size: 11 }, color: '#94A3B8' }
+                        ticks: { font: { family: 'Inter, sans-serif', size: 11 }, color: '#94A3B8' }
                     },
                     y: {
                         grid: { color: '#F1F5F9' },
-                        ticks: { font: { family: 'Inter', size: 11 }, color: '#94A3B8' },
+                        ticks: { font: { family: 'Inter, sans-serif', size: 11 }, color: '#94A3B8' },
                         title: { display: true, text: 'Revenue ($B)', color: '#94A3B8', font: { size: 10 } }
                     },
                     y1: {
                         position: 'right',
                         grid: { display: false },
-                        ticks: { font: { family: 'Inter', size: 11 }, color: '#0D9488' },
+                        ticks: { font: { family: 'Inter, sans-serif', size: 11 }, color: '#0D9488' },
                         title: { display: true, text: 'Net Income ($B)', color: '#0D9488', font: { size: 10 } }
                     }
                 }
