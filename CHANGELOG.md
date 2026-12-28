@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **`report-generator`: the command-line PDF export works again** (#57). The skill told users to install `wkhtmltopdf`, which Homebrew has removed, current Debian and Ubuntu releases do not package, and its authors have archived. Method 2 now prints with the Chrome or Chromium already installed, on A4 paper set by the template.
 - **`report-generator`: charts no longer go missing or print at the wrong height.** A new step puts a pinned, checksum-verified copy of Chart.js inside the finished report, because a report that could not reach the CDN printed without its charts and without an error. The template also turns Chart.js animation off, because a PDF export could capture the bars before they reached their real values.
+- **`report-generator`: charts stay inside their card in the PDF.** Chart.js keeps a chart at its on-screen pixel size, but the print styles made its box smaller, so the year labels printed over the text below. The print styles now scale the chart to the page, and a chart card is no longer split across two pages. Chart labels also use a sans-serif font when Inter is not loaded.
 
 ## [1.15.0] - 2026-11-15
 
